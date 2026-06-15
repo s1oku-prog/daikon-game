@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>市民農園の大根栽培ゲーム</title>
+    <style>
+        /* 【キャラクター枠の拡大】80px から 95px に拡大 */
+        :root { --w: 95px; --h: 95px; }
+        body { font-family: sans-serif; background: #f0f4f1; display: flex; justify-content: center; align-items: center; min-height: 95vh; margin: 0; }
+        
+        /* 【ゲーム全体の横幅】500px から 580px に拡大（スマホ対応） */
+        .game-container { width: 100%; max-width: 580px; background: white; border: 3px solid #333; border-radius: 8px; padding: 24px; text-align: center; box-sizing: border-box; }
+        
+        /* 【文字サイズとボタンの調整】タイトルを一回り大きく調整 */
+        h1 { font-size: 28px; margin-top: 10px; margin-bottom: 20px; }
+        
+        /* 【文字サイズとボタンの調整】ステータス文字を一回り大きく（14px➔16px）調整 */
+        .status-area { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; background: #f9f9f9; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; font-weight: bold; }
+        
+        /* 【文字サイズとボタンの調整】メッセージ文字を一回り大きく（13px➔15px）調整 */
+        #msg { height: 24px; font-size: 15px; font-weight: bold; color: #e67e22; margin-bottom: 12px; }
+        
+        /* 【エリアの縦幅の調整】大きくなった枠に合わせて、おばあちゃんエリアの縦幅を 160px から 185px に拡大 */
+        .outside { 
+            width: 100%; 
+            height: 185px; 
+            background-image: url('back.png'); 
+            background-size: cover;            
+            background-position: center;       
+            border: 2px solid #8b572a; 
+            border-radius: 4px; 
+            margin-bottom: 12px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 12px; 
+            box-sizing: border-box; 
+            padding-top: 12px; 
+        }
+        
+        /* 【水道（井戸）画像の拡大】55px から 65px に拡大（はみ出し防止） */
+        .ido-img { width: 65px; height: auto; display: block; max-height: 65px; }
+        
+        /* おばあちゃん枠の文字位置を中央に固定する重ね合わせルール（絶対維持） */
+        .g-container { width: var(--w); height: var(--h); position: relative; }
+        .g-container .box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        /* 【エリアの縦幅の調整】大きくなった枠に合わせて、畑エリアの縦幅を 140px から 165px に拡大 */
+        /* 【配置のルール】3列均等配置（1fr 1fr 1fr）を絶対に維持 */
+        .farm { 
+            width: 100%; 
+            height: 165px; 
+            background-image: url('hatake.png'); 
+            background-size: cover;              
+            background-position: center;         
+            border: 2px solid #5c3a21; 
+            border-radius: 4px; 
+            margin-bottom: 18px; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr; 
+            justify-items: center; 
+            align-items: center; 
+        }
+        
+        /* 【文字サイズとボタンの調整】キャラクター枠内の文字を 11px から 13px に拡大 */
+        .box { width: var(--w); height: var(--h); border: 2px solid #333; border-radius: 4px; font-size: 13px; font-weight: bold; display: flex; justify-content: center; align-items: center; box-sizing: border-box; background: white; }
+        
+        /* 👵 おばあちゃん枠：背景画像 bba_bg.png を設定 */
+        .g-on { 
+            background-image: url('bba_bg.png'); 
+            background-size: cover;
+            background-position: center;
+            color: white; 
+            box-shadow: 0 0 5px rgba(0,0,0,0.3); 
+        }
+        .g-off { border: 2px dashed #333; color: #333; background: rgba(255, 255, 255, 0.85); }
+        
+        /* 利用客の共通設定（影など） */
+        .vis { color: white; box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+        
+        /* 🚶 利用客（左）枠：背景画像 guest_left.png を設定 */
+        #v-l {
+            background-image: url('guest_left.png');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        /* 🚶 利用客（右）枠：背景画像 guest_right.png を設定 */
+        #v-r {
+            background-image: url('guest_right.png');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        /* 【プレイヤー（自分）枠の拡大】70px から 85px に拡大 */
+        /* 【文字サイズとボタンの調整】大根成長文字サイズを 10px から 12px に調整 */
+        .ply { 
+            width: 85px; 
+            height: 85px; 
+            background-image: url('jibun_bg.png'); 
+            background-size: cover;
+            background-position: center;
+            color: white; 
+            box-shadow: 0 0 5px rgba(0,0,0,0.3); 
+            font-size: 12px; 
+        }
+
+        .cmds { display: flex; gap: 12px; }
+        
+        /* 【文字サイズとボタンの調整】ボタンパディングと文字サイズ（15px➔17px）を拡大して押しやすく */
+        .btn { flex: 1; padding: 14px; font-size: 17px; font-weight: bold; color: white; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 0 #333; }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+        #water-btn { background: #4a90e2; }
+        #wait-btn { background: #9b9b9b; }
+        #next-btn { background: #e67e22; }
+        
+        /* 【非表示クラスの維持】バグ防止のため visibility: hidden !important; を絶対維持 */
+        .hidden { visibility: hidden !important; }
+        .none { display: none !important; }
+
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🌾 市民農園大根栽培ゲーム 🌾</h1>
+        <div class="status-area">
+            <div id="days">日数: 1 / 30 日目</div>
+            <div id="actions">残りアクション: 2 回</div>
+            <div id="hp">体力: 2 / 2</div>
+            <div id="count">水やり成功: 0 / 15 回</div>
+        </div>
+        <div id="msg"></div>
+        
+        <div class="outside">
+            <img src="ido.png" class="ido-img" alt="井戸">
+            <div class="g-container">
+                <div id="g-on" class="box g-on hidden">👵 おばあちゃん</div>
+                <div id="g-off" class="box g-off">（誰もいない）</div>
+            </div>
+        </div>
+        
+        <div class="farm">
+            <div id="v-l" class="box vis hidden">🚶 利用客(左)</div>
+            <div id="player-box" class="box ply">🤠 自分<br>🌱 大根</div>
+            <div id="v-r" class="box vis hidden">🚶 利用客(right)</div>
+        </div>
+        <div class="cmds">
+            <button id="water-btn" class="btn">💧 水やりをする</button>
+            <button id="wait-btn" class="btn">⏳ 待つ</button>
+            <button id="next-btn" class="btn none">⏩ 次の日へ進む</button>
+        </div>
+    </div>
+    <script>
+        let day = 1, act = 2, hp = 2, water = 0, g = false, v = false;
+        const d_day = document.getElementById('days'), d_act = document.getElementById('actions'), d_hp = document.getElementById('hp'), d_w = document.getElementById('count'), d_m = document.getElementById('msg');
+        const g_on = document.getElementById('g-on'), g_off = document.getElementById('g-off'), v_l = document.getElementById('v-l'), v_r = document.getElementById('v-r');
+        const b_water = document.getElementById('water-btn'), b_wait = document.getElementById('wait-btn'), b_next = document.getElementById('next-btn');
+        const p_box = document.getElementById('player-box');
+        
+        function view() {
+            d_day.textContent = "日数: " + day + " / 30 日目"; d_act.textContent = "残りアクション: " + act + " 回"; d_hp.textContent = "体力: " + hp + " / 2"; d_w.textContent = "水やり成功: " + water + " / 15 回";
+            if(g){ g_on.classList.remove('hidden'); g_off.classList.add('hidden'); }else{ g_on.classList.add('hidden'); g_off.classList.remove('hidden'); }
+            v_l.classList.add('hidden'); v_r.classList.add('hidden');
+            if(v){ let p = Math.floor(Math.random()*3); if(p===0||p===2)v_l.classList.remove('hidden'); if(p===1||p===2)v_r.classList.remove('hidden'); }
+
+            let daikonStatus = "🌱 大根";
+            if (water >= 5 && water < 10) {
+                daikonStatus = "🌿 小さな大根";
+            } else if (water >= 10 && water < 15) {
+                daikonStatus = "🥕 大きな大根";
+            } else if (water >= 15) {
+                daikonStatus = "🎉 収穫大根！";
+            }
+            p_box.innerHTML = "🤠 自分<br>" + daikonStatus;
+        }
+        function dice() { if(day<=30){ g = Math.random()<0.2; v = Math.random()<0.5; } }
+
+        function next() { day++; act = 2; if(day>30){ alert(water>=15 ? "🎉 クリア！大根収穫成功！" : "💀 失敗！大根が枯れました…"); location.reload(); return; } dice(); }
+        
+        function waitNextDay() {
+            b_water.classList.add('none');
+            b_wait.classList.add('none');
+            b_next.classList.remove('none');
+        }
+
+        function resetButtons() {
+            b_water.classList.remove('none');
+            b_wait.classList.remove('none');
+            b_next.classList.add('none');
+        }
+
+        document.getElementById('water-btn').addEventListener('click', function() {
+            if(day>30)return; d_m.textContent = "";
+            if(g){ 
+                d_m.textContent = "👵『こら！雑草刈りをしなさい！』手伝わされて今日が終了…"; 
+                d_m.style.color="#c0392b"; 
+                waitNextDay(); 
+                view(); 
+                return; 
+            }
+            if(v){
+                if(Math.random()<0.5){ hp--; d_m.textContent = "😰『へぇー！水やり？』市民農園の質問攻めにあって体力-1！"; d_m.style.color="#d35400"; }
+                else { hp = Math.min(2, hp+1); d_m.textContent = "🎁 利用客からイチゴをもらった！体力回復！"; d_m.style.color="#27ae60"; }
+            }
+            act--; water++;
+            if(water>=15){ view(); setTimeout(function(){ alert("🎉 クリア！立派な大根が収穫できた！おめでとう！今日の夕飯はおでんだ！"); location.reload(); },10); return; }
+            
+            if(!g && !v && water<15){
+                d_m.textContent = "🌱 水やり成功！すくすく育ってる！";
+                d_m.style.color = "#27ae60";
+            }
+
+            if(hp<=0){ 
+                hp=2; 
+                d_m.textContent = "疲れたので今日の作業はここまで！明日また頑張ろう！"; 
+                d_m.style.color="#c0392b"; 
+                waitNextDay(); 
+                view(); 
+                return; 
+            }
+            if(act===0) {
+                waitNextDay();
+            } else {
+                dice();
+            }
+            view();
+        });
+
+        document.getElementById('wait-btn').addEventListener('click', function() {
+            if(day>30)return; d_m.textContent = ""; act--;
+            if(g){ g = false; d_m.textContent = "⏳おばあちゃんを回避！次はどうする？"; d_m.style.color="#7f8c8d"; }
+            if(act===0) {
+                waitNextDay();
+            } else {
+                dice();
+            }
+            view();
+        });
+
+        b_next.addEventListener('click', function() {
+            next();
+            resetButtons();
+            view();
+        });
+
+        dice(); view();
+    </script>
+</body>
+</html>
